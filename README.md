@@ -17,11 +17,13 @@ Makkal Thunai is a Tamil-first, English-supported assistant that helps people ex
 - Tamil / English language selector.
 - Browser voice input and speech output where supported.
 - LangGraph + FastAPI conversational API.
-- Tamil and English intent recognition, including common Tamil transliteration.
-- One-question clarification for ration-card member addition.
+- Deterministic fallback intent recognition when local AI is disabled.
+- Optional Ollama-powered semantic intent understanding for Tamil, Tanglish and English in local development.
+- Structured intent extraction constrained to published service-catalogue IDs.
+- Recent-turn conversation context and one-question clarification.
 - Database-backed service catalogue with source verification and version history.
-- Deterministic, source-grounded responses when no local model is enabled.
-- Optional Ollama response generation for local development only.
+- Local-model responses grounded only in supplied verified service facts; no facts are invented when verification is pending.
+- Ollama is local-development-only in this branch; the public Render backend remains on its non-LLM fallback.
 - Citizen-controlled official-portal handoff and safety reminders.
 
 The knowledge catalogue is a first vertical, not a complete government-service database. Seeded guidance remains review-required until an administrator verifies and publishes its sources.
@@ -53,7 +55,7 @@ To enable optional local AI, install Ollama on your computer, then run:
 ollama pull qwen3:4b
 ```
 
-Set these values in `backend/.env`:
+Set these values in `backend/.env` (this enables both semantic understanding and local response generation):
 
 ```dotenv
 LLM_PROVIDER=ollama

@@ -9,29 +9,26 @@ Makkal Thunai is a Tamil-first, English-supported assistant that helps people ex
 - Frontend: https://ak-siva.github.io/GovtAssist/
 - Repository: https://github.com/Ak-Siva/GovtAssist
 - Frontend hosting: GitHub Pages
-- Backend: local development currently; deploy separately before public AI chat can work.
+- Backend: FastAPI deployment configured separately
 
 ## Current implementation
 
 - React 18 + Vite responsive citizen interface.
 - Tamil / English language selector.
 - Browser voice input and speech output where supported.
-- LangGraph + FastAPI conversational AI API.
-- Source-backed Tamil Nadu Smart Family Card member-add guidance.
-- One-question clarification for newborn, marriage-related and other member additions.
-- Official source links and safety reminders in assistant responses.
-- Frontend build/deploy workflow and backend/frontend CI workflow.
+- LangGraph + FastAPI conversational API.
+- Tamil and English intent recognition, including common Tamil transliteration.
+- One-question clarification for ration-card member addition.
+- Database-backed service catalogue with source verification and version history.
+- Deterministic, source-grounded responses when no local model is enabled.
+- Optional Ollama response generation for local development only.
+- Citizen-controlled official-portal handoff and safety reminders.
 
-The current knowledge catalogue is a first vertical, not a complete government-service database or production RAG platform.
+The knowledge catalogue is a first vertical, not a complete government-service database. Seeded guidance remains review-required until an administrator verifies and publishes its sources.
 
-## Architecture and delivery plan
+## Architecture
 
-See [docs/architecture.md](docs/architecture.md) for:
-- System architecture and module boundaries.
-- Core data model.
-- Source governance and freshness requirements.
-- API integration and privacy policy.
-- Delivery phases and definition of done.
+See [docs/architecture.md](docs/architecture.md) and [docs/ai-providers.md](docs/ai-providers.md).
 
 ## Run locally on Windows
 
@@ -45,9 +42,26 @@ py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
+alembic upgrade head
 ```
 
-Add your own LLM provider key to `backend/.env`. Do not commit this file.
+The API works without an external LLM key. By default, it uses deterministic responses and verified service knowledge.
+
+To enable optional local AI, install Ollama on your computer, then run:
+
+```powershell
+ollama pull qwen3:4b
+```
+
+Set these values in `backend/.env`:
+
+```dotenv
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3:4b
+```
+
+Keep Ollama bound to localhost. Do not expose its port to the public internet or create a public tunnel. The local model is never used by the public Render deployment.
 
 Start the API:
 
@@ -81,16 +95,16 @@ From `backend/` with the virtual environment active:
 python -m pytest -q
 ```
 
-The GitHub Actions CI workflow runs backend tests and a frontend production build for pull requests and relevant pushes.
+GitHub Actions runs backend tests, migration checks and a frontend production build.
 
 ## Environment variables
 
 Backend `backend/.env`:
 
-- `OPENAI_API_KEY` — LLM provider key.
-- `OPENAI_MODEL` — model name supported by the configured provider.
-- `APP_ENV` — environment name.
-- `ALLOWED_ORIGINS` — comma-separated frontend origins.
+- `LLM_PROVIDER=none` (default) or `ollama` (local development only).
+- `OLLAMA_BASE_URL`, `OLLAMA_MODEL` and `OLLAMA_TIMEOUT_SECONDS` for optional local Ollama.
+- `APP_ENV`, `ALLOWED_ORIGINS` and `DATABASE_URL`.
+- Admin credentials and token secret, configured only in the backend host.
 
 Frontend `frontend/.env`:
 
@@ -100,16 +114,16 @@ Never place secrets in frontend variables: Vite exposes `VITE_*` values to brows
 
 ## Government API integrations
 
-API Setu is a discovery and access platform. Individual APIs can require consumer registration, provider approval, credentials, scopes and consent. We will implement adapters only after the relevant provider has authorized the use case. Until then, the assistant links to official portals and uses verified public information; it does not pretend to submit applications or fetch private citizen records.
+API Setu is a discovery and access platform. Individual APIs can require consumer registration, provider approval, credentials, scopes and consent. Discovery does not equal permission. We implement adapters only after the relevant provider has authorized the use case. Until then, the assistant links to official portals and uses verified public information; it does not pretend to submit applications or fetch private citizen records.
 
-## Current limitations
+## Safety and privacy
 
-- The backend is not deployed yet.
-- Public visitors cannot use the live AI chat until a backend URL and secret are configured.
-- Ration-card guidance is the first curated service; other listed categories are not yet backed by complete verified requirements.
-- Conversation persistence, accounts, admin publishing, secure document handling and real API integrations are not implemented.
-- No official application is submitted or modified by the assistant.
+- The public backend does not call a paid or remote LLM provider by default.
+- The optional Ollama connector accepts loopback URLs only and is disabled in production.
+- No OTP, password, PIN, payment credential or full identity number should be shared in chat.
+- The citizen performs identity verification, payment, declarations and final submission on the official portal.
+- Government facts are shown as verified only after an authenticated reviewer publishes current official sources.
 
 ## Project status
 
-This repository is under active development. A feature is considered complete only after implementation, automated tests, source review and deployment verification.
+This repository is under active development. A feature is complete only after implementation, automated tests, source review and deployment verification.

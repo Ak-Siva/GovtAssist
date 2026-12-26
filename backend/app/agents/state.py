@@ -1,5 +1,6 @@
 from typing import TypedDict, Literal
 
+
 class AgentState(TypedDict, total=False):
     user_message: str
     requested_language: str
@@ -12,6 +13,9 @@ class AgentState(TypedDict, total=False):
     clarification_question: str | None
     retrieved_guidance: list[dict[str, str]]
     sources: list[dict[str, str]]
+    knowledge_verified: bool
+    service_name: str | None
+    service_portal: str | None
     draft_reply: str
     final_reply: str
     next_step: str | None

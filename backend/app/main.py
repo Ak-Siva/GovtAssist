@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
 import hmac
+import json
+import uuid
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,7 +15,7 @@ from app import models  # noqa: F401
 from app.catalogue import get_service, list_services, seed_catalogue
 from app.admin_auth import issue_token, require_admin
 from app.publishing import publish_service
-from app.models import ServiceVersion
+from app.models import AgentTask, ServiceVersion
 from app.schemas import ChatRequest, ChatResponse
 from app.agents.graph import agent_graph
 
@@ -100,8 +102,52 @@ def admin_publish(service_id: str, request: PublishServiceInput, actor: str = De
 
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
+    session_id = request.session_id or str(uuid.uuid4())
     try:
-        result = agent_graph.invoke({"user_message": request.message, "requested_language": request.language, "conversation_history": [turn.model_dump() for turn in request.history]})
-        return ChatResponse(reply=result.get("final_reply", "மன்னிக்கவும். மீண்டும் முயற்சிக்கவும்."), detected_language=result.get("detected_language", "unknown"), service_id=result.get("service_id"), next_step="Review the guidance and use the official government portal for authentication and submission.", sources=result.get("sources", []), safety_notice=result.get("safety_notice"))
+        with SessionLocal() as db:
+            saved_task = db.get(AgentTask, session_id)
+            prior_context = json.loads(saved_task.context_json) if saved_task and saved_task.context_json else {}
+            result = agent_graph.invoke({
+                "user_message": request.message,
+                "requested_language": request.language,
+                "conversation_history": [turn.model_dump() for turn in request.history],
+                "session_id": session_id,
+                "task_context": prior_context,
+            })
+            context = {
+                "service_id": result.get("service_id") or prior_context.get("service_id"),
+                "scenario": result.get("scenario") or prior_context.get("scenario"),
+                "goal": prior_context.get("goal") or request.message,
+            }
+            if saved_task is None:
+                saved_task = AgentTask(
+                    session_id=session_id,
+                    goal=context["goal"],
+                    service_id=context["service_id"],
+                    status=result.get("task_status", "in_progress"),
+                    current_step=result.get("current_step"),
+                    plan_json=json.dumps(result.get("task_plan", []), ensure_ascii=False),
+                    context_json=json.dumps(context, ensure_ascii=False),
+                )
+                db.add(saved_task)
+            else:
+                saved_task.service_id = context["service_id"]
+                saved_task.status = result.get("task_status", saved_task.status)
+                saved_task.current_step = result.get("current_step", saved_task.current_step)
+                saved_task.plan_json = json.dumps(result.get("task_plan", []), ensure_ascii=False)
+                saved_task.context_json = json.dumps(context, ensure_ascii=False)
+            db.commit()
+        return ChatResponse(
+            session_id=session_id,
+            reply=result.get("final_reply", "மன்னிக்கவும். மீண்டும் முயற்சிக்கவும்."),
+            detected_language=result.get("detected_language", "unknown"),
+            service_id=result.get("service_id"),
+            task_status=result.get("task_status", "in_progress"),
+            task_plan=result.get("task_plan", []),
+            current_step=result.get("current_step"),
+            next_step=result.get("next_step"),
+            sources=result.get("sources", []),
+            safety_notice=result.get("safety_notice"),
+        )
     except Exception as exc:
         raise HTTPException(status_code=503, detail="The assistant is temporarily unavailable. Please try again.") from exc

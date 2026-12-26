@@ -94,7 +94,13 @@ function App() {
   const [serviceDetail, setServiceDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
-  const [sessionId] = useState(() => crypto.randomUUID?.() || String(Date.now()));
+  const [sessionId, setSessionId] = useState(() => {
+    const saved = window.localStorage.getItem("makkal_thunai_session");
+    if (saved) return saved;
+    const created = crypto.randomUUID?.() || String(Date.now());
+    window.localStorage.setItem("makkal_thunai_session", created);
+    return created;
+  });
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const t = copy[language];
@@ -144,7 +150,11 @@ function App() {
         role: "assistant",
         content: result.reply,
         sources: result.sources || [],
-        safety: result.safety_notice
+        safety: result.safety_notice,
+        taskPlan: result.task_plan || [],
+        taskStatus: result.task_status,
+        currentStep: result.current_step,
+        nextStep: result.next_step
       }]);
     } catch {
       setNotice(t.error);
@@ -180,6 +190,9 @@ function App() {
 
   function newChat() {
     setMessages([]);
+    const nextSession = crypto.randomUUID?.() || String(Date.now());
+    setSessionId(nextSession);
+    window.localStorage.setItem("makkal_thunai_session", nextSession);
     setNotice("");
     setInput("");
     setActive("assistant");
@@ -257,6 +270,15 @@ function App() {
               <div className="message-content">
                 <div className="message-meta">{m.role === "assistant" ? t.assistant : t.you}<span>·</span><span>{m.role === "assistant" ? "AI assistant" : "Just now"}</span></div>
                 <div className="message-bubble">{m.content}</div>
+                {m.role === "assistant" && m.taskPlan?.length > 0 && <div className="agent-task-panel">
+                  <div className="agent-task-heading"><Sparkles size={14}/> Working on your goal <span>{m.taskStatus === "waiting_for_user" ? "Needs your answer" : "In progress"}</span></div>
+                  <ol>{m.taskPlan.map((step, index) => <li key={step.id || index} className={step.status}>
+                    <span className="agent-step-mark">{step.status === "completed" ? "✓" : index + 1}</span>
+                    <span>{step.label}</span>
+                    <small>{step.status.replaceAll("_", " ")}</small>
+                  </li>)}</ol>
+                  {m.nextStep && <p className="agent-next-step"><strong>Next:</strong> {m.nextStep}</p>}
+                </div>}
                 {m.role === "assistant" && <><div className="message-tools"><button onClick={() => speak(m.content)}><Volume2 size={14}/> Listen</button></div>{m.sources?.length > 0 && <div className="message-sources"><strong>Official sources</strong>{m.sources.map((source, index) => <a key={index} href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a>)}</div>}{m.safety && <div className="message-safety"><ShieldCheck size={14}/><span>{m.safety}</span></div>}</>}
               </div>
             </div>)}

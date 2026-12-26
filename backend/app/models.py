@@ -64,3 +64,19 @@ class AdminAuditLog(Base):
     resource_id: Mapped[str] = mapped_column(String(120), nullable=False)
     details_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AgentTask(Base):
+    """Durable progress for a citizen's multi-turn assistance task."""
+
+    __tablename__ = "agent_tasks"
+
+    session_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    goal: Mapped[str] = mapped_column(Text, nullable=False)
+    service_id: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="in_progress")
+    current_step: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    plan_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    context_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)

@@ -100,7 +100,7 @@ function App() {
     setMessages(prev => [...prev, { role: "user", content: value }]);
     setBusy(true);
     try {
-      const result = await sendChatMessage({ message: value, language, sessionId });
+      const result = await sendChatMessage({ message: value, language, sessionId, history: messages.slice(-8) });
       setMessages(prev => [...prev, {
         role: "assistant",
         content: result.reply,
@@ -218,7 +218,7 @@ function App() {
               <div className="message-content">
                 <div className="message-meta">{m.role === "assistant" ? t.assistant : t.you}<span>·</span><span>{m.role === "assistant" ? "AI assistant" : "Just now"}</span></div>
                 <div className="message-bubble">{m.content}</div>
-                {m.role === "assistant" && <div className="message-tools"><button onClick={() => speak(m.content)}><Volume2 size={14}/> Listen</button>{m.safety && <span className="inline-safety"><ShieldCheck size={13}/> Safety reminder included</span>}</div>}
+                {m.role === "assistant" && <><div className="message-tools"><button onClick={() => speak(m.content)}><Volume2 size={14}/> Listen</button></div>{m.sources?.length > 0 && <div className="message-sources"><strong>Official sources</strong>{m.sources.map((source, index) => <a key={index} href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a>)}</div>}{m.safety && <div className="message-safety"><ShieldCheck size={14}/><span>{m.safety}</span></div>}</>}
               </div>
             </div>)}
             {busy && <div className="message-row assistant"><div className="message-avatar assistant"><Bot size={17}/></div><div className="typing">{t.thinking}<span/><span/><span/></div></div>}

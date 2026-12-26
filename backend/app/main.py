@@ -8,9 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app import models  # noqa: F401
-from app.catalogue import get_service, list_services
+from app.catalogue import get_service, list_services, seed_catalogue
 from app.admin_auth import issue_token, require_admin
 from app.publishing import publish_service
 from app.models import ServiceVersion
@@ -20,7 +20,9 @@ from app.agents.graph import agent_graph
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Schema changes are applied by the Alembic pre-deploy command.
+    # Schema is migrated before deployment; seed import is insert-only.
+    with SessionLocal() as db:
+        seed_catalogue(db)
     yield
 
 

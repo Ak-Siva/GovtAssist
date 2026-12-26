@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from urllib.parse import urlparse
 
 from fastapi import HTTPException
@@ -18,18 +18,24 @@ def publish_service(db: Session, service_id: str, payload: dict, actor: str) -> 
     service = db.get(Service, service_id)
     if service is None:
         raise HTTPException(status_code=404, detail="Service not found. Create a catalogue entry through a reviewed migration first.")
-
     if not _official_https_url(payload.get("portal", "")):
         raise HTTPException(status_code=422, detail="The service portal must use an official HTTPS government or NIC domain.")
 
     sources = payload.get("sources", [])
     if not sources:
         raise HTTPException(status_code=422, detail="At least one official source is required.")
+    today = date.today()
     for source in sources:
         if not _official_https_url(source.get("url", "")):
             raise HTTPException(status_code=422, detail="Only HTTPS sources on government or NIC domains can be published.")
         if source.get("verification_status") != "verified" or source.get("verified_by") != actor or not source.get("verified_at"):
             raise HTTPException(status_code=422, detail="Every source must be manually verified by the signed-in admin with a verification date.")
+        try:
+            verified_date = date.fromisoformat(source["verified_at"][:10])
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail="Source verification dates must use YYYY-MM-DD.") from exc
+        if verified_date > today:
+            raise HTTPException(status_code=422, detail="A source verification date cannot be in the future.")
 
     now = datetime.now(timezone.utc)
     version_number = (db.query(ServiceVersion).filter_by(service_id=service_id).count() or 0) + 1

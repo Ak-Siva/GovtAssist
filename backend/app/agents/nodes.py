@@ -136,11 +136,18 @@ def retrieve_guidance(state: AgentState) -> dict:
         guidance.append(f"Document — {item.get('title', 'Required document')}: {item.get('description', '')}")
     guidance.extend(service.get("process", []))
 
-    sources = service.get("sources", [])
+    all_sources = service.get("sources", [])
     verified = (
         service.get("knowledge_status") == "verified"
-        and bool(sources)
-        and all(source.get("verification_status") == "verified" for source in sources)
+        and bool(all_sources)
+        and all(source.get("verification_status") == "verified" for source in all_sources)
+    )
+    # For a verified entry, expose only sources individually marked verified.
+    # For a review-pending entry, expose its official-source references as provisional.
+    sources = (
+        [source for source in all_sources if source.get("verification_status") == "verified"]
+        if service.get("knowledge_status") == "verified"
+        else all_sources
     )
     return {
         "retrieved_guidance": [{"text": item} for item in guidance if item],

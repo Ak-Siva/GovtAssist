@@ -1,5 +1,6 @@
 from app.agents.prompts import SYSTEM_BASE
 from app.agents.provider import generate_local_response
+from app.agents.local_reasoning import understand_with_local_model
 from app.agents.state import AgentState
 from app.catalogue import get_service
 from app.database import SessionLocal
@@ -36,6 +37,9 @@ def _conversation_context(state: AgentState) -> str:
 def understand_request(state: AgentState) -> dict:
     message = state.get("user_message", "").strip()
     language = detect_language(message, state.get("requested_language", "auto"))
+    semantic = understand_with_local_model(state, message, language)
+    if semantic:
+        return semantic
     context = _conversation_context(state)
     prior = state.get("task_context", {}) or {}
     context = (context + " " + str(prior.get("goal", "")) + " " + str(prior.get("service_id", "")) + " " + str(prior.get("scenario", ""))).lower()
@@ -221,19 +225,25 @@ def compose_response(state: AgentState) -> dict:
         item.get("text", "") for item in state.get("retrieved_guidance", [])
         if item.get("text")
     )
-    if guidance:
-        prompt = (
-            SYSTEM_BASE
-            + "\nAnswer in simple language. Use only the verified facts supplied below. "
-            + "Do not add requirements, fees, deadlines or steps that are not present in the supplied facts. "
-            + "Ask at most one clarification question if needed.\n"
-            + f"Language: {state.get('detected_language', 'en')}\n"
-            + f"Verified facts:\n{guidance}\n"
-            + f"Citizen request: {state.get('user_message', '')[:1000]}"
-        )
-        generated = generate_local_response(prompt)
-        if generated:
-            return {"draft_reply": generated}
+    history = state.get("conversation_history", [])[-6:]
+    history_text = "\n".join(
+        f"{turn.get('role', 'user')}: {str(turn.get('content', ''))[:500]}"
+        for turn in history
+        if turn.get("role") in ("user", "assistant")
+    )
+    prompt = (
+        SYSTEM_BASE
+        + "\nUnderstand the citizen's actual goal, not just matching keywords. Respond naturally in simple language and ask at most one useful follow-up question. "
+        + "The official facts below are the ONLY source for specific government eligibility, documents, fees, deadlines and application steps. "
+        + "If no verified facts are supplied, do not guess those details; explain that the service information is not yet verified and ask what they need next.\n"
+        + f"Language: {state.get('detected_language', 'en')}\n"
+        + f"Verified service facts (may be empty):\n{guidance or 'NONE'}\n"
+        + f"Recent conversation:\n{history_text or 'No earlier turns supplied.'}\n"
+        + f"Citizen request: {state.get('user_message', '')[:1000]}"
+    )
+    generated = generate_local_response(prompt)
+    if generated:
+        return {"draft_reply": generated}
     return {"draft_reply": fallback}
 
 

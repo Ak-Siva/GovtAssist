@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+from app.database import Base, get_db, normalize_database_url
 from app.main import app
 from app.catalogue import seed_catalogue
 from app.models import Service
@@ -84,8 +84,26 @@ def test_version_history_is_available():
 
 
 def test_admin_publish_requires_authentication():
-    response = TestClient(app).post("/api/admin/services/ration_member_add/publish", json={})
+    payload = {
+        "service_name": "A valid service title",
+        "state": "Tamil Nadu",
+        "summary": "A sufficiently detailed description for validation.",
+        "portal": "https://www.tnpds.gov.in/pages/home",
+        "sources": [{
+            "title": "Official source",
+            "url": "https://cuddalore.nic.in/",
+            "verification_status": "verified",
+            "verified_by": "reviewer",
+            "verified_at": "2026-12-26"
+        }]
+    }
+    response = TestClient(app).post("/api/admin/services/ration_member_add/publish", json=payload)
     assert response.status_code == 401
+
+
+def test_postgres_connection_url_uses_psycopg_three():
+    assert normalize_database_url("postgresql://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
+    assert normalize_database_url("postgres://user:pass@host/db") == "postgresql+psycopg://user:pass@host/db"
 
 
 def test_admin_can_publish_verified_government_sources(monkeypatch):

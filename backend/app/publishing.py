@@ -19,14 +19,17 @@ def publish_service(db: Session, service_id: str, payload: dict, actor: str) -> 
     if service is None:
         raise HTTPException(status_code=404, detail="Service not found. Create a catalogue entry through a reviewed migration first.")
 
+    if not _official_https_url(payload.get("portal", "")):
+        raise HTTPException(status_code=422, detail="The service portal must use an official HTTPS government or NIC domain.")
+
     sources = payload.get("sources", [])
     if not sources:
         raise HTTPException(status_code=422, detail="At least one official source is required.")
     for source in sources:
         if not _official_https_url(source.get("url", "")):
             raise HTTPException(status_code=422, detail="Only HTTPS sources on government or NIC domains can be published.")
-        if source.get("verification_status") != "verified" or not source.get("verified_by") or not source.get("verified_at"):
-            raise HTTPException(status_code=422, detail="Every source must be manually verified with verifier and verification date.")
+        if source.get("verification_status") != "verified" or source.get("verified_by") != actor or not source.get("verified_at"):
+            raise HTTPException(status_code=422, detail="Every source must be manually verified by the signed-in admin with a verification date.")
 
     now = datetime.now(timezone.utc)
     version_number = (db.query(ServiceVersion).filter_by(service_id=service_id).count() or 0) + 1

@@ -1,4 +1,4 @@
-from app.agents.nodes import compose_response, detect_language, understand_request
+from app.agents.nodes import compose_response, detect_language, retrieve_guidance, understand_request
 from app.agents.provider import _is_loopback_url
 from app.config import settings
 
@@ -47,6 +47,63 @@ def test_fallback_does_not_invent_unverified_documents(monkeypatch):
     result = compose_response(state)
     assert "under review" in result["draft_reply"]
     assert "birth certificate" not in result["draft_reply"].lower()
+
+
+def test_retrieval_rejects_review_required_knowledge(monkeypatch):
+    import app.agents.nodes as nodes
+
+    class FakeSession:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(nodes, "SessionLocal", FakeSession)
+    monkeypatch.setattr(nodes, "get_service", lambda _db, _service_id: {
+        "knowledge_status": "review_required",
+        "stale": False,
+        "service_name": "Ration card member addition",
+        "portal": "https://www.tnpds.gov.in/",
+        "sources": [],
+    })
+    result = retrieve_guidance({"service_id": "ration_member_add"})
+    assert result["knowledge_verified"] is False
+    assert result["retrieved_guidance"] == []
+    assert result["sources"] == []
+
+
+def test_retrieval_returns_only_published_verified_sources(monkeypatch):
+    import app.agents.nodes as nodes
+
+    class FakeSession:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    monkeypatch.setattr(nodes, "SessionLocal", FakeSession)
+    monkeypatch.setattr(nodes, "get_service", lambda _db, _service_id: {
+        "knowledge_status": "verified",
+        "stale": False,
+        "service_name": "Ration card member addition",
+        "portal": "https://www.tnpds.gov.in/",
+        "summary": "A verified service summary.",
+        "scenarios": {"newborn": {"guidance": "Use the current portal instructions."}},
+        "eligibility": [{"title": "Existing card", "description": "An existing card is required."}],
+        "requirements": [{"title": "Birth record", "description": "Check accepted formats.", "applies_to": "Newborn / child below five years"}],
+        "process": ["Open the official portal."],
+        "sources": [
+            {"title": "Verified source", "url": "https://example.gov.in/", "verification_status": "verified"},
+            {"title": "Unverified source", "url": "https://example.gov.in/other", "verification_status": "review_required"},
+        ],
+    })
+    result = retrieve_guidance({"service_id": "ration_member_add", "scenario": "newborn"})
+    assert result["knowledge_verified"] is True
+    assert len(result["sources"]) == 1
+    assert result["sources"][0]["title"] == "Verified source"
+    assert any("Birth record" in item["text"] for item in result["retrieved_guidance"])
 
 
 def test_local_provider_accepts_only_loopback_urls():

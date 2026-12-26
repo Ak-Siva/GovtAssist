@@ -107,6 +107,8 @@ def chat(request: ChatRequest):
         with SessionLocal() as db:
             saved_task = db.get(AgentTask, session_id)
             prior_context = json.loads(saved_task.context_json) if saved_task and saved_task.context_json else {}
+            if saved_task and saved_task.plan_json:
+                prior_context["plan"] = json.loads(saved_task.plan_json)
             result = agent_graph.invoke({
                 "user_message": request.message,
                 "requested_language": request.language,

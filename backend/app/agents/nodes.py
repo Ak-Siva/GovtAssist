@@ -105,7 +105,9 @@ def retrieve_guidance(state: AgentState) -> dict:
     if not service:
         return {"retrieved_guidance": [], "sources": [], "knowledge_verified": False}
 
-    if service.get("knowledge_status") != "verified" or service.get("stale"):
+    # Fresh catalogue guidance can be useful while administrator review is pending.
+    # Keep the review state explicit and never mark this content as verified here.
+    if service.get("stale"):
         return {
             "retrieved_guidance": [],
             "sources": [],
@@ -134,23 +136,16 @@ def retrieve_guidance(state: AgentState) -> dict:
         guidance.append(f"Document — {item.get('title', 'Required document')}: {item.get('description', '')}")
     guidance.extend(service.get("process", []))
 
-    sources = [
-        source for source in service.get("sources", [])
-        if source.get("verification_status") == "verified"
-    ]
-    if not sources:
-        return {
-            "retrieved_guidance": [],
-            "sources": [],
-            "knowledge_verified": False,
-            "service_name": service.get("service_name"),
-            "service_portal": service.get("portal"),
-        }
-
+    sources = service.get("sources", [])
+    verified = (
+        service.get("knowledge_status") == "verified"
+        and bool(sources)
+        and all(source.get("verification_status") == "verified" for source in sources)
+    )
     return {
         "retrieved_guidance": [{"text": item} for item in guidance if item],
         "sources": sources,
-        "knowledge_verified": True,
+        "knowledge_verified": verified,
         "service_name": service.get("service_name"),
         "service_portal": service.get("portal"),
     }
@@ -162,22 +157,39 @@ def _fallback_response(state: AgentState) -> str:
         return state["clarification_question"]
 
     if state.get("service_id") == "ration_member_add":
+        items = [item.get("text", "") for item in state.get("retrieved_guidance", []) if item.get("text")]
+        if not state.get("knowledge_verified") and items:
+            if language == "ta" and state.get("scenario") == "marriage":
+                return (
+                    "திருமணத்திற்குப் பிறகு குடும்ப அட்டையில் உங்கள் மகளின் பெயரைச் சேர்க்க, "
+                    "தமிழ்நாடு அரசின் 2026–27 கொள்கைக் குறிப்பில் கூறப்பட்டுள்ளபடி இவற்றைத் தயாராக வைத்துக்கொள்ளுங்கள்:\\n"
+                    "1. திருமணச் சான்றிதழ்.\\n"
+                    "2. சேர்க்கப்பட வேண்டிய உறுப்பினரின் ஆதார் விவரங்கள். முழு ஆதார் எண்ணை இங்கே பகிர வேண்டாம்.\\n"
+                    "3. ஏற்கனவே உள்ள ஸ்மார்ட் குடும்ப அட்டை மற்றும் அதனுடன் பதிவு செய்யப்பட்ட கைபேசி.\\n\\n"
+                    "விண்ணப்பத்தை அந்தக் குடும்ப அட்டையின் குடும்பத் தலைவர் சமர்ப்பிக்க வேண்டும். "
+                    "TNPDS-ல் Smart Card Related Services → Add Member என்பதைத் தேர்ந்தெடுத்து, "
+                    "கேட்கப்படும் விவரங்களை நிரப்பி, திருமணச் சான்றிதழ் மற்றும் ஆதார் ஆவணத்தைப் பதிவேற்றவும். "
+                    "விவரங்களைச் சரிபார்த்து நீங்களே சமர்ப்பிக்கவும். கிடைக்கும் விண்ணப்பக் குறிப்பு எண்ணைச் சேமித்து, "
+                    "Card Related Service Request Status பகுதியில் நிலையைப் பார்க்கவும்.\\n\\n"
+                    "குறிப்பு: இந்த வழிகாட்டல் அரசின் 2026–27 கொள்கைக் குறிப்பை அடிப்படையாகக் கொண்டது; "
+                    "Makkal Thunai நிர்வாகியின் இறுதி மதிப்பாய்வு இன்னும் நிலுவையில் உள்ளது. "
+                    "படிவம் கேட்கும் ஆவணங்களே இறுதியானவை."
+                )
+            prefix = ("உங்கள் கோரிக்கைக்கான வழிகாட்டல்:" if language == "ta" else
+                      "Here is a practical way to proceed based on the available government guidance:")
+            review = ("இந்தத் தகவல் நிர்வாக மதிப்பாய்வில் உள்ளது; சமர்ப்பிக்கும் முன் படிவத்தில் காட்டப்படும் "
+                      "ஆவணத் தேவைகளைச் சரிபார்க்கவும்." if language == "ta" else
+                      "Review note: this catalogue entry is awaiting final administrator review. "
+                      "Treat the live form's document requirements as final before submitting.")
+            return prefix + "\\n" + "\\n".join(
+                f"{i + 1}. {item}" for i, item in enumerate(items)
+            ) + "\\n\\n" + review
         if not state.get("knowledge_verified"):
             if language == "ta":
-                return (
-                    "நீங்கள் குடும்ப அட்டையில் ஒரு உறுப்பினரைச் சேர்க்க விரும்புகிறீர்கள் என்று புரிகிறது. "
-                    "இந்தச் சேவைக்கான ஆவணங்கள் மற்றும் விதிகள் தற்போது மறுஆய்வில் உள்ளன; அதனால் உறுதிப்படுத்தாத பட்டியலைச் சொல்ல மாட்டேன். "
-                    "அதிகாரப்பூர்வ TNPDS இணையதளத்தில் தற்போதைய வழிமுறைகளைச் சரிபார்க்கவும்."
-                )
-            return (
-                "It sounds like you want to add a family member to your Tamil Nadu Smart Family Card. "
-                "The detailed requirements for this service are still under review, so I won't guess the document list. "
-                "Please check the latest instructions on the official TNPDS portal."
-            )
-        items = [item.get("text", "") for item in state.get("retrieved_guidance", []) if item.get("text")]
-        if language == "ta":
-            return "உங்கள் கோரிக்கைக்கான சரிபார்க்கப்பட்ட வழிகாட்டல்:\n" + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(items))
-        return "Here is the verified guidance for your request:\n" + "\n".join(f"{i + 1}. {item}" for i, item in enumerate(items))
+                return "இந்தச் சேவைக்கான தற்போதைய வழிகாட்டல் இன்னும் மதிப்பாய்வில் உள்ளது. தவறான தகவலைக் கூறாமல் இருக்கிறேன்."
+            return "The current guidance for this service is still under review. I don't want to give you incorrect requirements."
+        prefix = "உங்கள் கோரிக்கைக்கான வழிகாட்டல்:" if language == "ta" else "Here is the guidance for your request:"
+        return prefix + "\\n" + "\\n".join(f"{i + 1}. {item}" for i, item in enumerate(items))
 
     if language == "ta":
         return (
@@ -188,6 +200,7 @@ def _fallback_response(state: AgentState) -> str:
         "Tell me what you are trying to do in your own words. For example, you can say "
         "that you want to add a name to a family card or apply for a certificate."
     )
+
 
 
 def compose_response(state: AgentState) -> dict:

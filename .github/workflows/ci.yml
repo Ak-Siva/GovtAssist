@@ -34,11 +34,8 @@ jobs:
       - name: Validate database migrations
         env:
           DATABASE_URL: sqlite:///./migration_ci.db
-          OPENAI_API_KEY: ""
         run: alembic upgrade head
       - name: Run backend tests
-        env:
-          OPENAI_API_KEY: ""
         run: python -m pytest -q
 
   frontend-build:

@@ -15,7 +15,6 @@ Configure these backend-only environment variables in the hosting provider:
 - ADMIN_USERNAME: unique administrator login.
 - ADMIN_PASSWORD: a strong, unique password.
 - ADMIN_TOKEN_SECRET: random secret of at least 32 characters. Rotating it invalidates all active admin tokens.
-- OPENAI_API_KEY: stored only on the backend.
 
 Never place these values in Vite variables, frontend files, Git, chat messages, or logs. Admin access tokens expire after 30 minutes.
 

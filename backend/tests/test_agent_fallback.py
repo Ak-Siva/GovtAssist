@@ -100,7 +100,8 @@ def test_retrieval_returns_only_published_verified_sources(monkeypatch):
         ],
     })
     result = retrieve_guidance({"service_id": "ration_member_add", "scenario": "newborn"})
-    assert result["knowledge_verified"] is True
+    # A service cannot be treated as fully verified when one attached source is pending review.
+    assert result["knowledge_verified"] is False
     assert len(result["sources"]) == 1
     assert result["sources"][0]["title"] == "Verified source"
     assert any("Birth record" in item["text"] for item in result["retrieved_guidance"])

@@ -32,9 +32,13 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    session_id: str
     reply: str
     detected_language: Literal["ta", "en", "unknown"]
     service_id: str | None = None
+    task_status: str = "in_progress"
+    task_plan: list[dict] = Field(default_factory=list)
+    current_step: str | None = None
     next_step: str | None = None
     sources: list[dict[str, str]] = Field(default_factory=list)
     safety_notice: str | None = None

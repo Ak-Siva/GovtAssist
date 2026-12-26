@@ -181,9 +181,9 @@ def _fallback_response(state: AgentState) -> str:
                       "ஆவணத் தேவைகளைச் சரிபார்க்கவும்." if language == "ta" else
                       "Review note: this catalogue entry is awaiting final administrator review. "
                       "Treat the live form's document requirements as final before submitting.")
-            return prefix + "\\n" + "\\n".join(
+            return prefix + "\n" + "\n".join(
                 f"{i + 1}. {item}" for i, item in enumerate(items)
-            ) + "\\n\\n" + review
+            ) + "\n\n" + review
         if not state.get("knowledge_verified"):
             if language == "ta":
                 return "இந்தச் சேவைக்கான தற்போதைய வழிகாட்டல் இன்னும் மதிப்பாய்வில் உள்ளது. தவறான தகவலைக் கூறாமல் இருக்கிறேன்."

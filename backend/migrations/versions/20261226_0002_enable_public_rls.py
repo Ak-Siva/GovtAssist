@@ -21,7 +21,6 @@ def upgrade():
         "service_versions",
         "services",
         "source_records",
-        "agent_tasks",
     ):
         op.execute(f'ALTER TABLE public."{table}" ENABLE ROW LEVEL SECURITY')
 

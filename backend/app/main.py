@@ -1,14 +1,32 @@
-from fastapi import FastAPI, HTTPException
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database import Base, engine, get_db
+from app import models  # noqa: F401 - register SQLAlchemy models
+from app.catalogue import get_service, list_services, seed_catalogue
 from app.schemas import ChatRequest, ChatResponse
 from app.agents.graph import agent_graph
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Bootstrap tables for the first deployment. Use versioned migrations before
+    # introducing schema changes to an existing production database.
+    Base.metadata.create_all(bind=engine)
+    with next(get_db()) as db:
+        seed_catalogue(db)
+    yield
+
 
 app = FastAPI(
     title="Makkal Thunai API",
     description="Secure, human-in-the-loop government-services assistance",
-    version="0.2.0",
+    version="0.3.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -22,7 +40,25 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "makkal-thunai-api", "version": "0.2.0"}
+    return {"status": "ok", "service": "makkal-thunai-api", "version": "0.3.0"}
+
+
+@app.get("/api/services")
+def services(
+    state: str | None = Query(default=None, max_length=100),
+    q: str | None = Query(default=None, max_length=120),
+    db: Session = Depends(get_db),
+):
+    items = list_services(db, state=state, query=q)
+    return {"total": len(items), "items": items}
+
+
+@app.get("/api/services/{service_id}")
+def service_detail(service_id: str, db: Session = Depends(get_db)):
+    item = get_service(db, service_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Service not found")
+    return item
 
 
 @app.post("/api/chat", response_model=ChatResponse)

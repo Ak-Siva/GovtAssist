@@ -1,8 +1,7 @@
 """Enable row-level security on all application tables in public schema.
 
 The API connects using the trusted backend database role. No PostgREST/anon
-policies are created: browser clients must use the FastAPI API, never direct
-Supabase table access. The migration is idempotent for already-hardened DBs.
+policies are created: browser clients must use FastAPI, never direct table access.
 """
 from alembic import op
 
@@ -13,6 +12,9 @@ depends_on = None
 
 
 def upgrade():
+    bind = op.get_bind()
+    if bind.dialect.name != "postgresql":
+        return
     for table in (
         "admin_audit_logs",
         "alembic_version",

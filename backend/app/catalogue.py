@@ -28,6 +28,13 @@ def seed_catalogue(db: Session) -> int:
     for item in _load_seed_documents():
         if db.get(Service, item["service_id"]):
             continue
+        snapshot = {
+            "service_name": item["service_name"], "state": item["state"],
+            "summary": item.get("summary", ""), "portal": item["portal"],
+            "eligibility": item.get("eligibility", []), "requirements": item.get("requirements", []),
+            "scenarios": item.get("scenarios", {}), "process": item.get("process", []),
+            "sources": item.get("sources", []),
+        }
         db.add(Service(
             service_id=item["service_id"], service_name=item["service_name"],
             state=item["state"], summary=item.get("summary", ""),
@@ -39,6 +46,8 @@ def seed_catalogue(db: Session) -> int:
             process_json=json.dumps(item.get("process", []), ensure_ascii=False),
             sources_json=json.dumps(item.get("sources", []), ensure_ascii=False),
         ))
+        db.flush()
+        db.add(ServiceVersion(service_id=item["service_id"], version=1, content_json=json.dumps(snapshot, ensure_ascii=False), published_by="seed-import"))
         inserted += 1
     if inserted:
         db.commit()

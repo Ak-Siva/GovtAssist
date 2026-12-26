@@ -94,7 +94,13 @@ function App() {
   const [serviceDetail, setServiceDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
-  const [sessionId, setSessionId] = useState(() => crypto.randomUUID?.() || String(Date.now()));
+  const [sessionId, setSessionId] = useState(() => {
+    const saved = window.localStorage.getItem("makkal_thunai_session");
+    if (saved) return saved;
+    const created = crypto.randomUUID?.() || String(Date.now());
+    window.localStorage.setItem("makkal_thunai_session", created);
+    return created;
+  });
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const t = copy[language];
@@ -184,7 +190,9 @@ function App() {
 
   function newChat() {
     setMessages([]);
-    setSessionId(crypto.randomUUID?.() || String(Date.now()));
+    const nextSession = crypto.randomUUID?.() || String(Date.now());
+    setSessionId(nextSession);
+    window.localStorage.setItem("makkal_thunai_session", nextSession);
     setNotice("");
     setInput("");
     setActive("assistant");

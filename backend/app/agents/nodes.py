@@ -269,10 +269,20 @@ def plan_task(state: AgentState) -> dict:
         {"id": "guide_application", "label": "Guide the citizen through the application", "status": "pending"},
         {"id": "track_application", "label": "Track the application using its reference number", "status": "pending"},
     ]
+    previous_steps = {
+        step.get("id"): step
+        for step in (state.get("task_context", {}) or {}).get("plan", [])
+        if isinstance(step, dict)
+    }
+    for step in plan:
+        previous = previous_steps.get(step["id"], {})
+        if previous.get("status") == "completed":
+            step["status"] = "completed"
+    current = next((step["id"] for step in plan if step["status"] not in ("completed", "pending")), "verify_guidance")
     return {
         "task_plan": plan,
         "task_status": "in_progress",
-        "current_step": "verify_guidance",
+        "current_step": current,
     }
 
 

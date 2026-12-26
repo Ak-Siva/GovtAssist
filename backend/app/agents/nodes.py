@@ -246,3 +246,77 @@ def safety_check(state: AgentState) -> dict:
     )
     reply = state.get("draft_reply") or _fallback_response(state)
     return {"final_reply": reply, "safety_notice": notice}
+
+
+def plan_task(state: AgentState) -> dict:
+    """Turn the citizen's intent into an explicit, resumable work plan."""
+    if state.get("needs_clarification"):
+        plan = [{"id": "clarify_goal", "label": "Clarify the citizen's goal", "status": "waiting_for_user"}]
+        return {"task_plan": plan, "task_status": "waiting_for_user", "current_step": "clarify_goal"}
+
+    service_id = state.get("service_id")
+    if not service_id:
+        plan = [{"id": "identify_service", "label": "Identify the right government service", "status": "in_progress"}]
+        return {"task_plan": plan, "task_status": "in_progress", "current_step": "identify_service"}
+
+    plan = [
+        {"id": "identify_service", "label": "Identify the government service", "status": "completed"},
+        {"id": "verify_guidance", "label": "Retrieve service guidance and official references", "status": "in_progress"},
+        {"id": "check_eligibility", "label": "Check eligibility and missing details", "status": "pending"},
+        {"id": "prepare_documents", "label": "Prepare a document checklist", "status": "pending"},
+        {"id": "guide_application", "label": "Guide the citizen through the application", "status": "pending"},
+        {"id": "track_application", "label": "Track the application using its reference number", "status": "pending"},
+    ]
+    return {
+        "task_plan": plan,
+        "task_status": "in_progress",
+        "current_step": "verify_guidance",
+    }
+
+
+def execute_task_tools(state: AgentState) -> dict:
+    """Execute deterministic, auditable tools selected by the task plan."""
+    guidance = state.get("retrieved_guidance", [])
+    sources = state.get("sources", [])
+    checklist = [
+        item.get("text", "")
+        for item in guidance
+        if item.get("text", "").lower().startswith("document")
+    ]
+    process = [
+        item.get("text", "")
+        for item in guidance
+        if item.get("text", "").strip()
+        and not item.get("text", "").lower().startswith(("document", "eligibility"))
+    ]
+    results = {
+        "service_lookup": {"service_id": state.get("service_id"), "service_name": state.get("service_name")},
+        "source_review": {
+            "knowledge_verified": bool(state.get("knowledge_verified")),
+            "source_count": len(sources),
+            "sources": sources,
+        },
+        "document_checklist": checklist,
+        "application_guidance": process,
+        "human_approval_required": ["OTP", "CAPTCHA", "payment", "declaration", "final_submission"],
+    }
+    plan = state.get("task_plan", [])
+    if plan and not state.get("needs_clarification"):
+        for step in plan:
+            if step["id"] == "verify_guidance":
+                step["status"] = "completed" if guidance else "needs_information"
+            elif step["id"] == "check_eligibility":
+                step["status"] = "ready" if guidance else "blocked"
+            elif step["id"] in ("prepare_documents", "guide_application", "track_application"):
+                step["status"] = "pending"
+    next_step = (
+        "Review the document checklist and answer the next eligibility question."
+        if checklist else
+        "Provide the missing detail so the service guidance can be completed."
+    )
+    return {
+        "tool_results": results,
+        "task_plan": plan,
+        "current_step": "check_eligibility" if guidance else state.get("current_step"),
+        "next_step": next_step,
+    }

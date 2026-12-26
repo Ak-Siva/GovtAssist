@@ -5,7 +5,7 @@ import {
   LockKeyhole, Menu, MessageCircle, Mic, Plus, Search, ShieldCheck,
   Sparkles, Volume2, X
 } from "lucide-react";
-import { sendChatMessage } from "./services/api";
+import { sendChatMessage, fetchServices } from "./services/api";
 
 const copy = {
   English: {
@@ -83,6 +83,10 @@ function App() {
   const [listening, setListening] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [catalogue, setCatalogue] = useState([]);
+  const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const [catalogueError, setCatalogueError] = useState("");
+  const [catalogueQuery, setCatalogueQuery] = useState("");
   const [sessionId] = useState(() => crypto.randomUUID?.() || String(Date.now()));
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -90,6 +94,19 @@ function App() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
   useEffect(() => { document.documentElement.lang = language === "தமிழ்" ? "ta" : "en"; }, [language]);
+
+  useEffect(() => {
+    if (active !== "services") return;
+    let cancelled = false;
+    setCatalogueLoading(true);
+    setCatalogueError("");
+    fetchServices({ query: catalogueQuery }).then(data => {
+      if (!cancelled) setCatalogue(data.items || []);
+    }).catch(() => {
+      if (!cancelled) setCatalogueError(language === "தமிழ்" ? "சேவை பட்டியலை ஏற்ற முடியவில்லை. Backend இணைப்பைச் சரிபார்க்கவும்." : "The live service catalogue is unavailable. Check the backend connection.");
+    }).finally(() => { if (!cancelled) setCatalogueLoading(false); });
+    return () => { cancelled = true; };
+  }, [active, catalogueQuery, language]);
 
   async function submitMessage(text = input) {
     const value = text.trim();
@@ -245,9 +262,24 @@ function App() {
       {active === "services" && <section className="content-page">
         <div className="eyebrow"><Landmark size={14}/> SERVICE DIRECTORY</div>
         <h1>{t.services}</h1><p className="page-subtitle">Explore common services or ask the assistant to find the right process for you.</p>
-        <div className="service-grid">{serviceCards.map(card => { const Icon = card.icon; return <button className="service-card" key={card.title} onClick={() => submitMessage(card.prompt)}>
-          <div className={`service-icon ${card.color}`}><Icon size={22}/></div><div className="service-title">{language === "தமிழ்" ? card.tamil : card.title}</div><p>{card.detail}</p><span className="service-link">Ask assistant <ArrowUp size={14}/></span>
-        </button>; })}</div>
+        <div className="catalogue-toolbar">
+          <div className="catalogue-search"><Search size={16}/><input value={catalogueQuery} onChange={e => setCatalogueQuery(e.target.value)} placeholder={language === "தமிழ்" ? "சேவைகளைத் தேடுங்கள்..." : "Search government services..."} aria-label="Search government services"/></div>
+          <span className="catalogue-count">{catalogue.length} {language === "தமிழ்" ? "சேவைகள்" : "services"}</span>
+        </div>
+        {catalogueLoading && <div className="catalogue-state">{language === "தமிழ்" ? "சேவைகளை ஏற்றுகிறது..." : "Loading service entries..."}</div>}
+        {catalogueError && <div className="catalogue-state error-state">{catalogueError}</div>}
+        {!catalogueLoading && !catalogueError && catalogue.length === 0 && <div className="catalogue-state">{language === "தமிழ்" ? "சேவைகள் எதுவும் கிடைக்கவில்லை." : "No services found. Try another search."}</div>}
+        <div className="service-grid">{catalogue.map((service, index) => {
+          const palettes = ["mint", "peach", "lavender", "yellow"];
+          const Icon = service.service_id && service.service_id.includes("ration") ? Landmark : FileText;
+          return <button className="service-card" key={service.service_id} onClick={() => submitMessage(language === "தமிழ்" ? service.service_name + " சேவைக்கு எப்படி விண்ணப்பிப்பது?" : "Please guide me through the " + service.service_name + " service.")}>
+            <div className={"service-icon " + palettes[index % palettes.length]}><Icon size={22}/></div>
+            <div className="service-title">{service.service_name}</div>
+            <p>{service.summary || (language === "தமிழ்" ? "இந்த சேவைக்கான வழிகாட்டலைப் பெறுங்கள்." : "Get step-by-step guidance for this service.")}</p>
+            <span className="service-link">{language === "தமிழ்" ? "உதவி கேளுங்கள்" : "Ask assistant"} <ArrowUp size={14}/></span>
+            {service.sources && service.sources.length > 0 && <span className="catalogue-source">{language === "தமிழ்" ? "அதிகாரப்பூர்வ ஆதாரங்கள்" : "Official references available"}</span>}
+          </button>;
+        })}</div>
         <div className="official-note"><ShieldCheck size={18}/><div><strong>Use official government websites</strong><p>Makkal Thunai provides guidance. Always verify requirements and complete authentication and submission on the official portal.</p></div></div>
       </section>}
 

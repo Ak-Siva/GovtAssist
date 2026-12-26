@@ -20,3 +20,14 @@ export async function sendChatMessage({ message, language, sessionId, history = 
 }
 
 export { API_BASE };
+
+
+export async function fetchServices({ state, query } = {}) {
+  const params = new URLSearchParams();
+  if (state) params.set("state", state);
+  if (query) params.set("q", query);
+  const suffix = params.toString() ? "?" + params.toString() : "";
+  const response = await fetch(API_BASE + "/api/services" + suffix);
+  if (!response.ok) throw new Error("Unable to load the service catalogue.");
+  return response.json();
+}

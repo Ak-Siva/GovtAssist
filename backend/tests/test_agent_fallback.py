@@ -1,4 +1,4 @@
-from app.agents.nodes import compose_response, detect_language, retrieve_guidance, understand_request
+from app.agents.nodes import compose_response, detect_language, execute_task_tools, plan_task, retrieve_guidance, understand_request
 from app.agents.provider import _is_loopback_url
 from app.config import settings
 
@@ -119,3 +119,49 @@ def test_local_provider_is_disabled_in_production(monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "ollama")
     from app.agents.provider import generate_local_response
     assert generate_local_response("hello") is None
+
+
+
+def test_agent_creates_a_multi_step_task_plan():
+    understood = understand_request({
+        "user_message": "I want to add my daughter to my ration card after marriage",
+        "requested_language": "en",
+        "conversation_history": [],
+    })
+    planned = plan_task(understood)
+    assert planned["task_status"] == "in_progress"
+    assert [step["id"] for step in planned["task_plan"]] == [
+        "identify_service", "verify_guidance", "check_eligibility",
+        "prepare_documents", "guide_application", "track_application",
+    ]
+
+
+def test_agent_waits_for_one_clarification_before_proceeding():
+    understood = understand_request({
+        "user_message": "I need to add a family member to my ration card",
+        "requested_language": "en",
+        "conversation_history": [],
+    })
+    planned = plan_task(understood)
+    assert planned["task_status"] == "waiting_for_user"
+    assert planned["current_step"] == "clarify_goal"
+
+
+def test_task_tool_executor_reports_human_approval_boundaries():
+    result = execute_task_tools({
+        "service_id": "ration_member_add",
+        "service_name": "Ration card member addition",
+        "retrieved_guidance": [
+            {"text": "Document — Marriage certificate: Required for this scenario."},
+            {"text": "Open the official portal and review the application."},
+        ],
+        "sources": [{"title": "Official source", "url": "https://example.gov.in"}],
+        "knowledge_verified": False,
+        "task_plan": [
+            {"id": "verify_guidance", "label": "Verify", "status": "in_progress"},
+            {"id": "check_eligibility", "label": "Eligibility", "status": "pending"},
+        ],
+    })
+    assert result["tool_results"]["document_checklist"]
+    assert "OTP" in result["tool_results"]["human_approval_required"]
+    assert result["current_step"] == "check_eligibility"

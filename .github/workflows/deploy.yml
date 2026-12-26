@@ -41,7 +41,7 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_API_BASE_URL: https://govtassist-api.onrender.com
         run: npm run build
 
       - name: Configure GitHub Pages

@@ -6,6 +6,7 @@ import {
   Sparkles, Volume2, X
 } from "lucide-react";
 import { sendChatMessage, fetchServices, fetchService } from "./services/api";
+import AdminPanel from "./AdminPanel.jsx";
 
 const copy = {
   English: {
@@ -31,7 +32,8 @@ const copy = {
     thinking: "Makkal Thunai is thinking…",
     sourceNote: "Guidance should be checked against the official government portal before you act.",
     safety: "You stay in control. Authentication, payment and final submission are completed by you on the official portal.",
-    language: "Language"
+    language: "Language",
+    admin: "Admin review"
   },
   தமிழ்: {
     greeting: "வணக்கம்! இன்று நான் உங்களுக்கு எப்படி உதவலாம்?",
@@ -56,7 +58,8 @@ const copy = {
     thinking: "மக்கள் துணை யோசிக்கிறது…",
     sourceNote: "செயல்படுவதற்கு முன் அதிகாரப்பூர்வ அரசு இணையதளத்தில் தகவலைச் சரிபார்க்கவும்.",
     safety: "கட்டுப்பாடு உங்களிடமே இருக்கும். OTP, பணம் செலுத்துதல் மற்றும் இறுதி சமர்ப்பிப்பை அதிகாரப்பூர்வ இணையதளத்தில் நீங்களே செய்ய வேண்டும்.",
-    language: "மொழி"
+    language: "மொழி",
+    admin: "நிர்வாக மதிப்பாய்வு"
   }
 };
 
@@ -64,7 +67,8 @@ const navItems = [
   { id: "assistant", icon: MessageCircle, key: "assistant" },
   { id: "services", icon: Landmark, key: "services" },
   { id: "applications", icon: FileCheck2, key: "applications" },
-  { id: "documents", icon: FileText, key: "documents" }
+  { id: "documents", icon: FileText, key: "documents" },
+  { id: "admin", icon: LockKeyhole, key: "admin" }
 ];
 
 const serviceCards = [
@@ -337,6 +341,8 @@ function App() {
         <p className="page-subtitle">Your application guidance history will appear here when saved features are enabled.</p>
         <div className="coming-card"><Sparkles size={18}/><div><strong>Coming in a later release</strong><p>For now, keep your acknowledgement number safely and use the official portal to check application status.</p></div></div>
       </section>}
+
+      {active === "admin" && <AdminPanel />}
 
       {active === "documents" && <section className="content-page empty-page">
         <div className="empty-icon"><FileCheck2 size={27}/></div><h1>{t.documents}</h1>

@@ -1,0 +1,1 @@
+Database schema changes are managed by Alembic. Run `alembic upgrade head` before starting the API.

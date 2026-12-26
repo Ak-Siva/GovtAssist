@@ -37,5 +37,32 @@
       "url": "https://cuddalore.nic.in/service/public-distribution-system/",
       "supports": "Confirms Add Family Member and Card Related Service Request Status are online TNPDS services."
     }
+  ],
+  "eligibility": [
+    {
+      "title": "Existing Tamil Nadu Smart Family Card",
+      "description": "This process is for adding a member to an existing Smart Family Card."
+    },
+    {
+      "title": "Request submitted by the head of the family",
+      "description": "The official policy note describes the head of the family as the person who submits the request."
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Child's birth certificate or Aadhaar details",
+      "description": "The Tamil Nadu State Policy Note 2026–2027 lists the birth certificate or Aadhaar for a child below five years. Follow the live portal's accepted upload format.",
+      "applies_to": "Newborn / child below five years"
+    },
+    {
+      "title": "Marriage certificate",
+      "description": "Listed in the Tamil Nadu State Policy Note 2026–2027 for a member joining after marriage.",
+      "applies_to": "Marriage-related addition"
+    },
+    {
+      "title": "Aadhaar details of the member being added",
+      "description": "The policy note lists the member's Aadhaar details for marriage-related addition and describes Aadhaar details for other additions. Confirm the exact upload requirement on the portal.",
+      "applies_to": "Marriage-related and other additions"
+    }
   ]
 }

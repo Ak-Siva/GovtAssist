@@ -21,3 +21,27 @@
 .catalogue-state.error-state{background:#fff8e9;border-color:#f1e2c2;color:#81652d}
 .catalogue-source{display:block;margin-top:8px;font-size:9px;color:#87978b}
 @media(max-width:680px){.catalogue-toolbar{margin-top:22px}.catalogue-search{max-width:none}.catalogue-count{font-size:9px}}
+
+
+.detail-back{border:0;background:transparent;color:var(--green);font-size:11px;font-weight:700;padding:0;margin:0 0 28px}
+.service-detail-page .eyebrow{justify-content:flex-start}
+.knowledge-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:18px;padding:11px 13px;border-radius:10px;font-size:10px}
+.knowledge-status.verified{background:#edf6ee;color:#286b43}
+.knowledge-status.review{background:#fff7e8;color:#8a6827;border:1px solid #f0e3c8}
+.knowledge-status span{color:#839087}
+.detail-section{margin-top:23px;padding:19px 20px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.detail-section h2{margin:0 0 12px;font-size:15px;color:#2c4033}
+.detail-section p,.detail-section li{font-size:11px;line-height:1.8;color:#718078}
+.detail-section ul,.detail-section ol{padding-left:20px;margin:0}
+.detail-section li{margin:5px 0}
+.document-checklist{list-style:none;padding:0!important}
+.document-checklist li{display:flex;gap:10px;align-items:flex-start;margin:12px 0}
+.document-checklist li p{margin:3px 0}
+.document-checklist small{display:block;color:#9a8870;font-size:9px;margin-top:3px}
+.check-outline{width:19px;height:19px;flex:none;display:grid;place-items:center;border:1px solid #b9d6bf;border-radius:6px;color:var(--green);font-size:11px}
+.detail-source{padding:10px 0;border-top:1px solid #eef1ed}
+.detail-source:first-of-type{border-top:0}
+.detail-source a{color:var(--green);font-size:11px;font-weight:700;text-decoration:none}
+.detail-source p{margin:4px 0 0;font-size:10px}
+.official-portal-link{display:inline-flex;margin-top:20px;padding:11px 15px;border-radius:9px;background:var(--green);color:#fff;text-decoration:none;font-size:11px;font-weight:700}
+@media(max-width:680px){.detail-section{padding:15px}.detail-section h2{font-size:14px}}

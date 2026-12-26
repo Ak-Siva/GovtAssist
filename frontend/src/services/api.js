@@ -31,3 +31,9 @@ export async function fetchServices({ state, query } = {}) {
   if (!response.ok) throw new Error("Unable to load the service catalogue.");
   return response.json();
 }
+
+export async function fetchService(serviceId) {
+  const response = await fetch(API_BASE + "/api/services/" + encodeURIComponent(serviceId));
+  if (!response.ok) throw new Error("Unable to load service details.");
+  return response.json();
+}

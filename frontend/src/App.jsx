@@ -5,7 +5,7 @@ import {
   LockKeyhole, Menu, MessageCircle, Mic, Plus, Search, ShieldCheck,
   Sparkles, Volume2, X
 } from "lucide-react";
-import { sendChatMessage, fetchServices } from "./services/api";
+import { sendChatMessage, fetchServices, fetchService } from "./services/api";
 
 const copy = {
   English: {
@@ -87,6 +87,9 @@ function App() {
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const [catalogueError, setCatalogueError] = useState("");
   const [catalogueQuery, setCatalogueQuery] = useState("");
+  const [serviceDetail, setServiceDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
   const [sessionId] = useState(() => crypto.randomUUID?.() || String(Date.now()));
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -107,6 +110,21 @@ function App() {
     }).finally(() => { if (!cancelled) setCatalogueLoading(false); });
     return () => { cancelled = true; };
   }, [active, catalogueQuery, language]);
+
+  async function openService(serviceId) {
+    setServiceDetail(null);
+    setDetailError("");
+    setDetailLoading(true);
+    setActive("service-detail");
+    try {
+      const data = await fetchService(serviceId);
+      setServiceDetail(data);
+    } catch (error) {
+      setDetailError(error.message || "Unable to load service details.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }
 
   async function submitMessage(text = input) {
     const value = text.trim();
@@ -272,7 +290,7 @@ function App() {
         <div className="service-grid">{catalogue.map((service, index) => {
           const palettes = ["mint", "peach", "lavender", "yellow"];
           const Icon = service.service_id && service.service_id.includes("ration") ? Landmark : FileText;
-          return <button className="service-card" key={service.service_id} onClick={() => submitMessage(language === "தமிழ்" ? service.service_name + " சேவைக்கு எப்படி விண்ணப்பிப்பது?" : "Please guide me through the " + service.service_name + " service.")}>
+          return <button className="service-card" key={service.service_id} onClick={() => openService(service.service_id)}>
             <div className={"service-icon " + palettes[index % palettes.length]}><Icon size={22}/></div>
             <div className="service-title">{service.service_name}</div>
             <p>{service.summary || (language === "தமிழ்" ? "இந்த சேவைக்கான வழிகாட்டலைப் பெறுங்கள்." : "Get step-by-step guidance for this service.")}</p>
@@ -283,7 +301,38 @@ function App() {
         <div className="official-note"><ShieldCheck size={18}/><div><strong>Use official government websites</strong><p>Makkal Thunai provides guidance. Always verify requirements and complete authentication and submission on the official portal.</p></div></div>
       </section>}
 
-      {active === "applications" && <section className="content-page empty-page">
+{active === "service-detail" && <section className="content-page service-detail-page">
+        <button className="detail-back" onClick={() => setActive("services")}>← {language === "தமிழ்" ? "சேவைகளுக்குத் திரும்பு" : "Back to services"}</button>
+        {detailLoading && <div className="catalogue-state">{language === "தமிழ்" ? "சேவை விவரங்களை ஏற்றுகிறது..." : "Loading service details..."}</div>}
+        {detailError && <div className="catalogue-state error-state">{detailError}</div>}
+        {serviceDetail && <>
+          <div className="eyebrow"><Landmark size={14}/> {language === "தமிழ்" ? "அரசு சேவை வழிகாட்டி" : "GOVERNMENT SERVICE GUIDE"}</div>
+          <h1>{serviceDetail.service_name}</h1>
+          <p className="page-subtitle">{serviceDetail.summary}</p>
+          <div className={serviceDetail.knowledge_status === "verified" ? "knowledge-status verified" : "knowledge-status review"}>
+            <ShieldCheck size={16}/>
+            {serviceDetail.knowledge_status === "verified" ? (language === "தமிழ்" ? "ஆதாரங்கள் சரிபார்க்கப்பட்டன" : "Sources verified") : (language === "தமிழ்" ? "சில தகவல்களுக்கு மறுஆய்வு தேவை" : "Some information needs review")}
+            {serviceDetail.last_verified && <span> · {language === "தமிழ்" ? "கடைசியாகச் சரிபார்த்தது" : "Last reviewed"}: {serviceDetail.last_verified}</span>}
+            <span> · v{serviceDetail.current_version}</span>
+          </div>
+          <div className="detail-section"><h2>{language === "தமிழ்" ? "தகுதி" : "Eligibility"}</h2>
+            {serviceDetail.eligibility?.length ? <ul>{serviceDetail.eligibility.map((item, i) => <li key={i}><strong>{item.title || item.label || "Requirement"}</strong>{item.description ? ": " + item.description : ""}</li>)}</ul> : <p>{language === "தமிழ்" ? "தகுதி விவரங்கள் இன்னும் உறுதிப்படுத்தப்படவில்லை. அதிகாரப்பூர்வ இணையதளத்தில் சரிபார்க்கவும்." : "Eligibility details have not yet been confirmed. Check the official portal."}</p>}
+          </div>
+          <div className="detail-section"><h2>{language === "தமிழ்" ? "தேவையான ஆவணங்கள்" : "Document checklist"}</h2>
+            {serviceDetail.requirements?.length ? <ul className="document-checklist">{serviceDetail.requirements.map((item, i) => <li key={i}><span className="check-outline">✓</span><div><strong>{item.title || item.name || "Document"}</strong>{item.description && <p>{item.description}</p>}{item.applies_to && <small>{item.applies_to}</small>}</div></li>)}</ul> : <p>{language === "தமிழ்" ? "இந்த சேவைக்கான ஆவணப் பட்டியல் உறுதிப்படுத்தப்படவில்லை." : "A complete document checklist is not yet verified for this service."}</p>}
+          </div>
+          <div className="detail-section"><h2>{language === "தமிழ்" ? "செயல்முறை" : "Application steps"}</h2>
+            {serviceDetail.process?.length ? <ol>{serviceDetail.process.map((step, i) => <li key={i}>{step}</li>)}</ol> : <p>{language === "தமிழ்" ? "செயல்முறை விவரங்கள் இல்லை." : "No verified steps are available yet."}</p>}
+          </div>
+          <div className="detail-section"><h2>{language === "தமிழ்" ? "அதிகாரப்பூர்வ ஆதாரங்கள்" : "Official sources"}</h2>
+            {serviceDetail.sources?.map((source, i) => <div className="detail-source" key={i}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a><p>{source.supports || source.verification_status || "Source reference"}</p></div>)}
+          </div>
+          <a className="official-portal-link" href={serviceDetail.portal} target="_blank" rel="noreferrer">{language === "தமிழ்" ? "அதிகாரப்பூர்வ இணையதளத்தைத் திற" : "Open official government portal"} ↗</a>
+          <div className="official-note"><ShieldCheck size={18}/><div><strong>{language === "தமிழ்" ? "பாதுகாப்பான விண்ணப்பம்" : "Stay in control"}</strong><p>{language === "தமிழ்" ? "OTP, கடவுச்சொல், பணம் செலுத்துதல் மற்றும் இறுதி சமர்ப்பிப்பை அதிகாரப்பூர்வ இணையதளத்தில் நீங்களே செய்யுங்கள்." : "Enter OTPs, passwords, payments and final submission only on the official government portal yourself."}</p></div></div>
+        </>}
+      </section>}
+
+            {active === "applications" && <section className="content-page empty-page">
         <div className="empty-icon"><Clock3 size={27}/></div><h1>{t.applications}</h1>
         <p className="page-subtitle">Your application guidance history will appear here when saved features are enabled.</p>
         <div className="coming-card"><Sparkles size={18}/><div><strong>Coming in a later release</strong><p>For now, keep your acknowledgement number safely and use the official portal to check application status.</p></div></div>

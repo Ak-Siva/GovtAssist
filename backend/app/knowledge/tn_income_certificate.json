@@ -1,0 +1,30 @@
+{
+  "service_id": "tn_income_certificate",
+  "service_name": "Income Certificate",
+  "state": "Tamil Nadu",
+  "last_verified": "2026-12-26",
+  "portal": "https://www.tnesevai.tn.gov.in/",
+  "summary": "Tamil Nadu lists Income Certificate (REV-103) as an e-Sevai citizen service. This entry helps identify the service only; eligibility, supporting documents, fees, processing time and application steps require reviewer verification before guidance is published.",
+  "eligibility": [],
+  "requirements": [],
+  "scenarios": {},
+  "process": [
+    "Open the official Tamil Nadu e-Sevai portal and locate Income Certificate (REV-103).",
+    "Read the current portal instructions for your circumstances before entering personal details.",
+    "Complete login and any identity checks yourself on the official portal or at an authorized e-Sevai centre."
+  ],
+  "sources": [
+    {
+      "title": "Tamil Nadu e-Sevai — List of Services Offered",
+      "url": "https://tnesevai.tn.gov.in/citizen/EsevaiServiceList.html",
+      "supports": "Lists Income Certificate as service code REV-103.",
+      "verification_status": "review_required"
+    },
+    {
+      "title": "Coimbatore District — e-Governance",
+      "url": "https://coimbatore.nic.in/egovernance/",
+      "supports": "Lists Income Certificate among Coimbatore e-District revenue services.",
+      "verification_status": "review_required"
+    }
+  ]
+}

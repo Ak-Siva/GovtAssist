@@ -17,6 +17,15 @@ def test_health():
 
 def test_chat_returns_grounded_response_and_safety_notice(monkeypatch):
     captured = {}
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from app.database import Base
+
+    test_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=test_engine)
+    TestSession = sessionmaker(bind=test_engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr(main, "SessionLocal", TestSession)
 
     def fake_invoke(state):
         captured.update(state)

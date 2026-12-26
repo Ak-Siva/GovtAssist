@@ -1,71 +1,115 @@
-# Makkal Thunai — Secure Agentic AI for Government Services
+# Makkal Thunai — Citizen-friendly Government Services Assistant
 
-Makkal Thunai is a Tamil-first, English-supported, human-in-the-loop assistant that helps citizens understand and navigate Indian government services.
+Makkal Thunai is a Tamil-first, English-supported assistant that helps people explain a government-service need in everyday language, understand the right service, prepare a checklist and navigate the official process.
 
-## Project principles
-- Conversational assistance in simple Tamil and English.
-- Agentic planning and tool orchestration using LangGraph.
-- Guidance grounded in verified official government sources.
-- Citizens retain control of OTPs, passwords, payments, authentication and final submissions.
-- Minimize collection and retention of sensitive personal information.
+**It is an independent guidance platform, not a government authority.** Citizens retain control of OTPs, passwords, identity verification, payments, declarations and final submission.
 
-## Repository structure
-- `frontend/` — React + Vite citizen-facing application.
-- `backend/` — FastAPI + LangGraph AI engine.
-- `docs/` — project documentation (planned).
+## Live project
 
-## Frontend
-The frontend includes:
-- Responsive desktop and mobile layout.
+- Frontend: https://ak-siva.github.io/GovtAssist/
+- Repository: https://github.com/Ak-Siva/GovtAssist
+- Frontend hosting: GitHub Pages
+- Backend: local development currently; deploy separately before public AI chat can work.
+
+## Current implementation
+
+- React 18 + Vite responsive citizen interface.
 - Tamil / English language selector.
-- Chat interface with suggested service prompts.
-- Browser speech recognition input where supported.
-- Browser text-to-speech for assistant responses.
-- Service directory, applications placeholder and document assistant.
-- Backend API integration through `VITE_API_BASE_URL`.
+- Browser voice input and speech output where supported.
+- LangGraph + FastAPI conversational AI API.
+- Source-backed Tamil Nadu Smart Family Card member-add guidance.
+- One-question clarification for newborn, marriage-related and other member additions.
+- Official source links and safety reminders in assistant responses.
+- Frontend build/deploy workflow and backend/frontend CI workflow.
 
-Run:
+The current knowledge catalogue is a first vertical, not a complete government-service database or production RAG platform.
+
+## Architecture and delivery plan
+
+See [docs/architecture.md](docs/architecture.md) for:
+- System architecture and module boundaries.
+- Core data model.
+- Source governance and freshness requirements.
+- API integration and privacy policy.
+- Delivery phases and definition of done.
+
+## Run locally on Windows
+
+### 1. Backend
+
+Open PowerShell:
+
 ```powershell
-cd frontend
+cd GovtAssist\backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Add your own LLM provider key to `backend/.env`. Do not commit this file.
+
+Start the API:
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+- Health: http://127.0.0.1:8000/health
+- API docs: http://127.0.0.1:8000/docs
+
+### 2. Frontend
+
+Open a second PowerShell window:
+
+```powershell
+cd GovtAssist\frontend
 npm install
 Copy-Item .env.example .env
 npm run dev
 ```
 
-## Backend
-The backend MVP scaffold includes:
-- Request understanding and service intent classification.
-- Knowledge retrieval placeholder (no unverified requirements are hardcoded).
-- Citizen-friendly response generation.
-- Safety boundary notice.
-- Health endpoint and API schema.
+Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
-Run:
+For local development, `VITE_API_BASE_URL` should point to `http://127.0.0.1:8000`. For the deployed frontend, it must point to the deployed backend URL and the backend CORS allowlist must include `https://ak-siva.github.io`.
+
+## Tests
+
+From `backend/` with the virtual environment active:
+
 ```powershell
-cd backend
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-# Add your LLM API key to backend/.env
-uvicorn app.main:app --reload
+python -m pytest -q
 ```
 
-Open frontend at the Vite URL (normally `http://localhost:5173`) and backend docs at `http://127.0.0.1:8000/docs`.
+The GitHub Actions CI workflow runs backend tests and a frontend production build for pull requests and relevant pushes.
 
-## Environment
-- Backend: `backend/.env.example`
-- Frontend: `frontend/.env.example`
+## Environment variables
 
-Never commit real API keys, passwords, OTPs or credentials.
+Backend `backend/.env`:
+
+- `OPENAI_API_KEY` — LLM provider key.
+- `OPENAI_MODEL` — model name supported by the configured provider.
+- `APP_ENV` — environment name.
+- `ALLOWED_ORIGINS` — comma-separated frontend origins.
+
+Frontend `frontend/.env`:
+
+- `VITE_API_BASE_URL` — public backend base URL.
+
+Never place secrets in frontend variables: Vite exposes `VITE_*` values to browsers.
+
+## Government API integrations
+
+API Setu is a discovery and access platform. Individual APIs can require consumer registration, provider approval, credentials, scopes and consent. We will implement adapters only after the relevant provider has authorized the use case. Until then, the assistant links to official portals and uses verified public information; it does not pretend to submit applications or fetch private citizen records.
 
 ## Current limitations
-This is an early development scaffold, not a production government-service platform. The knowledge retrieval layer must be connected to verified official sources before giving current eligibility, fees, document lists or deadlines. No portal login, OTP handling, payment or final-submission automation is implemented. Application history is currently a UI placeholder and is not persisted.
 
-## Roadmap
-1. Verified official-source ingestion and freshness tracking.
-2. Multilingual Tamil/English conversation tests.
-3. Service-specific workflows (starting with PAN assistance).
-4. Consent-based persistence and privacy controls.
-5. Voice input/output improvements and accessibility testing.
-6. Security testing, monitoring and deployment readiness.
+- The backend is not deployed yet.
+- Public visitors cannot use the live AI chat until a backend URL and secret are configured.
+- Ration-card guidance is the first curated service; other listed categories are not yet backed by complete verified requirements.
+- Conversation persistence, accounts, admin publishing, secure document handling and real API integrations are not implemented.
+- No official application is submitted or modified by the assistant.
+
+## Project status
+
+This repository is under active development. A feature is considered complete only after implementation, automated tests, source review and deployment verification.

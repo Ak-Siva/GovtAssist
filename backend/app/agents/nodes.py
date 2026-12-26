@@ -22,6 +22,8 @@ class IntentResult(BaseModel):
 
 
 def get_llm():
+    if not settings.openai_api_key:
+        raise RuntimeError("OPENAI_API_KEY is not configured.")
     return ChatOpenAI(
         model=settings.openai_model,
         api_key=settings.openai_api_key,

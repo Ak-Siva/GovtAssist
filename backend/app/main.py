@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import Base, engine, get_db
+from app.database import Base, SessionLocal, engine, get_db
 from app import models  # noqa: F401 - register SQLAlchemy models
 from app.catalogue import get_service, list_services, seed_catalogue
 from app.schemas import ChatRequest, ChatResponse
@@ -17,7 +17,7 @@ async def lifespan(_: FastAPI):
     # Bootstrap tables for the first deployment. Use versioned migrations before
     # introducing schema changes to an existing production database.
     Base.metadata.create_all(bind=engine)
-    with next(get_db()) as db:
+    with SessionLocal() as db:
         seed_catalogue(db)
     yield
 

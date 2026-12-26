@@ -1,0 +1,30 @@
+{
+  "service_id": "tn_nativity_certificate",
+  "service_name": "Nativity Certificate",
+  "state": "Tamil Nadu",
+  "last_verified": "2026-12-26",
+  "portal": "https://www.tnesevai.tn.gov.in/",
+  "summary": "Tamil Nadu lists Nativity Certificate (REV-102) as an e-Sevai citizen service. This entry helps identify the service only; eligibility, supporting documents, fees, processing time and application steps require reviewer verification before guidance is published.",
+  "eligibility": [],
+  "requirements": [],
+  "scenarios": {},
+  "process": [
+    "Open the official Tamil Nadu e-Sevai portal and locate Nativity Certificate (REV-102).",
+    "Read the current portal instructions carefully, including any distinction between nativity and residence certificates.",
+    "Complete login and any identity checks yourself on the official portal or at an authorized e-Sevai centre."
+  ],
+  "sources": [
+    {
+      "title": "Tamil Nadu e-Sevai — List of Services Offered",
+      "url": "https://tnesevai.tn.gov.in/citizen/EsevaiServiceList.html",
+      "supports": "Lists Nativity Certificate as service code REV-102.",
+      "verification_status": "review_required"
+    },
+    {
+      "title": "Coimbatore District — e-Governance",
+      "url": "https://coimbatore.nic.in/egovernance/",
+      "supports": "Describes the district's nativity and residence certificate service categories.",
+      "verification_status": "review_required"
+    }
+  ]
+}

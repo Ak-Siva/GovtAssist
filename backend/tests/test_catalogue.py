@@ -137,3 +137,20 @@ def test_admin_can_publish_verified_government_sources(monkeypatch):
     detail = client.get("/api/services/ration_member_add").json()
     assert detail["knowledge_status"] == "verified"
     assert detail["current_version"] == 2
+
+def test_additional_revenue_services_are_discoverable_but_unverified():
+    response = TestClient(app).get("/api/services?state=Tamil%20Nadu")
+    assert response.status_code == 200
+    items = {item["service_id"]: item for item in response.json()["items"]}
+
+    for service_id in (
+        "tn_community_certificate",
+        "tn_income_certificate",
+        "tn_nativity_certificate",
+    ):
+        assert service_id in items
+        assert items[service_id]["knowledge_status"] == "review_required"
+        assert items[service_id]["requirements"] == []
+        assert items[service_id]["eligibility"] == []
+        assert items[service_id]["sources"]
+

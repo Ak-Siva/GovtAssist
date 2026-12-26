@@ -4,6 +4,7 @@ Revision ID: 20261226_0003
 Revises: 20261226_0002
 """
 from alembic import op
+from sqlalchemy import inspect
 import sqlalchemy as sa
 
 revision = "20261226_0003"
@@ -13,6 +14,12 @@ depends_on = None
 
 
 def upgrade():
+    bind = op.get_bind()
+    inspector = inspect(bind)
+    # The initial migration uses current ORM metadata for fresh databases.
+    # In that case the model may already have created this table.
+    if "agent_tasks" in inspector.get_table_names():
+        return
     op.create_table(
         "agent_tasks",
         sa.Column("session_id", sa.String(length=100), primary_key=True),
@@ -29,5 +36,5 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_index("ix_agent_tasks_service_id", table_name="agent_tasks")
-    op.drop_table("agent_tasks")
+    # Task history is retained during routine rollbacks.
+    pass

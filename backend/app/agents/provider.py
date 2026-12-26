@@ -74,6 +74,7 @@ def generate_local_json(prompt: str, schema: dict) -> dict | None:
                     {"role": "user", "content": prompt},
                 ],
                 "format": schema,
+                "think": False,
                 "stream": False,
                 "options": {"temperature": 0.0, "num_ctx": 4096, "num_predict": 500},
             },
@@ -84,6 +85,8 @@ def generate_local_json(prompt: str, schema: dict) -> dict | None:
         content = response.json().get("message", {}).get("content", "")
         if not isinstance(content, str) or not content.strip():
             return None
+        if "</think>" in content:
+            content = content.rsplit("</think>", 1)[-1].strip()
         value = json.loads(content)
         return value if isinstance(value, dict) else None
     except (httpx.HTTPError, ValueError, KeyError, TypeError):

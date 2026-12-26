@@ -37,7 +37,8 @@ def understand_request(state: AgentState) -> dict:
     message = state.get("user_message", "").strip()
     language = detect_language(message, state.get("requested_language", "auto"))
     context = _conversation_context(state)
-
+    prior = state.get("task_context", {}) or {}
+    context = (context + " " + str(prior.get("goal", "")) + " " + str(prior.get("service_id", "")) + " " + str(prior.get("scenario", ""))).lower()
     ration_terms = (
         "ration", "family card", "smart family card", "tnpds",
         "குடும்ப அட்டை", "குடும்ப அட்ட", "ரேஷன்", "ஸ்மார்ட் கார்டு",
@@ -50,9 +51,10 @@ def understand_request(state: AgentState) -> dict:
     is_ration = any(term in context for term in ration_terms)
     wants_add = any(term in context for term in add_terms)
 
-    service_id = "ration_member_add" if is_ration and wants_add else None
+    prior_service = (state.get("task_context", {}) or {}).get("service_id")
+    service_id = "ration_member_add" if is_ration and wants_add else (prior_service if prior_service == "ration_member_add" else None)
     intent = "apply_service" if service_id else ("find_service" if is_ration else "general_question")
-    scenario = "unknown"
+    scenario = (state.get("task_context", {}) or {}).get("scenario", "unknown")
     if service_id:
         newborn_terms = ("newborn", "new born", "baby", "infant", "பிறந்த", "குழந்தை", "பாப்பா", "kuzhandhai")
         marriage_terms = ("marriage", "married", "wife", "husband", "திருமணம்", "கல்யாணம்", "மனைவி", "கணவர்", "thirumanam")

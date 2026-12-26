@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     app_env: str = "development"
     allowed_origins: str = "http://localhost:5173"
     database_url: str = "sqlite:///./makkal_thunai.db"
+    admin_username: str = ""
+    admin_password: str = ""
+    admin_token_secret: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from app.agents.prompts import SYSTEM_BASE
 from app.agents.provider import generate_local_response
 from app.agents.state import AgentState

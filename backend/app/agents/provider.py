@@ -24,7 +24,7 @@ def _is_loopback_url(value: str) -> bool:
 
 
 def generate_local_response(prompt: str) -> str | None:
-    if settings.app_env.lower() == "production" or settings.llm_provider.lower() != "ollama":
+    if settings.app_env.strip().lower() == "production" or settings.llm_provider.lower() != "ollama":
         return None
     if not _is_loopback_url(settings.ollama_base_url):
         return None
@@ -40,6 +40,7 @@ def generate_local_response(prompt: str) -> str | None:
                 "options": {"temperature": 0.2},
             },
             timeout=settings.ollama_timeout_seconds,
+            trust_env=False,
         )
         response.raise_for_status()
         content = response.json().get("message", {}).get("content", "")

@@ -2,9 +2,12 @@
 from app.agents.provider import generate_local_json
 from app.database import SessionLocal
 from app.catalogue import list_services
+from app.config import settings
 
 
 def understand_with_local_model(state: dict, message: str, fallback_language: str) -> dict | None:
+    if settings.app_env.strip().lower() == "production" or settings.llm_provider.lower() != "ollama":
+        return None
     history = state.get("conversation_history", [])[-6:]
     prior = state.get("task_context", {}) or {}
     try:

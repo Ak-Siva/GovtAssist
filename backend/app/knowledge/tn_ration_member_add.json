@@ -1,0 +1,41 @@
+{
+  "service_id": "ration_member_add",
+  "service_name": "Add a family member to a Tamil Nadu Smart Family Card",
+  "state": "Tamil Nadu",
+  "last_verified": "2026-12-26",
+  "portal": "https://www.tnpds.gov.in/pages/home",
+  "summary": "The Tamil Nadu Public Distribution System provides an online service to add a family member to an existing Smart Family Card. The head of the family submits the online request.",
+  "scenarios": {
+    "newborn": {
+      "label": "Newborn child",
+      "guidance": "For a child below five years, the Tamil Nadu State Policy Note 2026-2027 lists the child's birth certificate or Aadhaar as the document to upload. The portal will show the current required fields; follow those instructions."
+    },
+    "marriage": {
+      "label": "Member joining after marriage",
+      "guidance": "For inclusion due to marriage, the Tamil Nadu State Policy Note 2026-2027 lists the marriage certificate and Aadhaar details of the member as required uploads. The portal will show the current required fields; follow those instructions."
+    },
+    "other": {
+      "label": "Another reason",
+      "guidance": "The official policy note states that the head of the family submits the request and provides the member's Aadhaar details. It does not establish a complete document checklist for every other circumstance. Check the current portal instructions or contact the Taluk Supply Office before applying."
+    }
+  },
+  "process": [
+    "Open the official TNPDS portal and choose the Add Family Member service under Smart Card Related Services.",
+    "Complete the portal's own registered-mobile verification. Enter any OTP only on the official TNPDS website; never send it in chat.",
+    "Enter the new member's details and upload only the documents the official portal requests for the selected circumstance.",
+    "Review the information and submit the request yourself on the official portal.",
+    "Save the acknowledgement or reference number and use the Card Related Service Request Status service to check progress."
+  ],
+  "sources": [
+    {
+      "title": "Civil Supplies and Consumer Protection — Cuddalore District, Government of Tamil Nadu",
+      "url": "https://cuddalore.nic.in/civil-supply/",
+      "supports": "State Policy Note 2026-2027 summary, member-addition documents and service context."
+    },
+    {
+      "title": "Public Distribution System Services — Cuddalore District, Government of Tamil Nadu",
+      "url": "https://cuddalore.nic.in/service/public-distribution-system/",
+      "supports": "Confirms Add Family Member and Card Related Service Request Status are online TNPDS services."
+    }
+  ]
+}
